@@ -236,6 +236,25 @@ for (const lang of langs) {
       await expect.poll(() => page.evaluate(() => document.documentElement.style.overflow)).toBe("");
     });
 
+    test("the header stays on top while the form is open, after closing it and on the way home", async ({ page }) => {
+      const { form } = await openForm(page, "/product/lollipop");
+      const headerTop = () => page.evaluate(() => document.querySelector("header")!.getBoundingClientRect().top);
+      expect(await page.evaluate(() => window.scrollY), "page is scrolled").toBeGreaterThan(300);
+      expect(await headerTop(), "form open").toBe(0);
+      await form.dialog.getByRole("button", { name: getDict(lang).ui.close }).click();
+      await expect(form.dialog).toBeHidden();
+      await expect.poll(headerTop, "form closed").toBe(0);
+      await page.evaluate(() => window.scrollBy(0, -200));
+      await expect.poll(headerTop, "scrolled up").toBe(0);
+
+      const allReviews = page.getByRole("link", { name: t.allOnHome });
+      if ((await allReviews.count()) === 0) return; // no reviews of this product now
+      await allReviews.click();
+      await expect(page).toHaveURL(/#reviews$/);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+      await expect.poll(headerTop, "home page").toBe(0);
+    });
+
     test("long text stops at the limit; stars work from the keyboard", async ({ page }) => {
       const { form } = await openForm(page, "/product/gum");
       await form.text.fill("а".repeat(500));
