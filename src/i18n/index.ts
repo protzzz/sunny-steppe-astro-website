@@ -9,6 +9,9 @@ const dicts: Record<Lang, Dictionary> = { ru: withContacts(ru, "ru"), kz: withCo
 
 export const getDict = (lang: Lang): Dictionary => dicts[lang];
 
+/** Language of the reviews section: Russian on /kz until kz.ts has `reviews`. */
+export const reviewsLang = (lang: Lang): Lang => (lang === "kz" && !kz.reviews ? "ru" : lang);
+
 /** Language names for the switch (read by screen readers). */
 export const langNames: Record<Lang, string> = { ru: "Русский", kz: "Қазақша" };
 

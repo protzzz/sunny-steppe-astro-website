@@ -96,7 +96,7 @@ for (const lang of langs) {
           .evaluateAll((imgs) => imgs.map((i) => (i as HTMLImageElement).src));
         expect.soft(noAlt, "images without alt").toEqual([]);
 
-        // Horizontal overflow; body has overflow-x: hidden, so check it too.
+        // Horizontal overflow; body has overflow-x: clip, so check it too.
         const overflow = await page.evaluate(() => ({
           html: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           body: document.body.scrollWidth - document.body.clientWidth,

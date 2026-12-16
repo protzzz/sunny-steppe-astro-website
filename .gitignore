@@ -1,5 +1,8 @@
 # build output
 dist/
+# builds with sample reviews: for Playwright and for the owners (npm run build:demo)
+dist-samples/
+dist-demo/
 
 # generated types
 .astro/

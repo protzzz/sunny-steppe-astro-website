@@ -1,0 +1,29 @@
+---
+import { Reviews } from '@components/Reviews';
+import { contacts } from '@data/contacts';
+import type { Product } from '@data/products';
+import { getRating, getReviewCards, getReviewProducts } from '@data/reviews';
+import { getDict, localePath, reviewsLang, type Lang } from '@i18n/index';
+
+interface Props {
+  lang: Lang;
+  /** Product page: reviews of this product only. */
+  product?: Product['id'];
+}
+
+const { lang, product } = Astro.props;
+const t = getDict(lang);
+const reviews = { ...t.reviews, consent: t.reviews.consent.replace('{site}', Astro.site!.hostname) };
+---
+
+<Reviews
+  client:visible
+  reviews={await getReviewCards(lang, product)}
+  products={await getReviewProducts(lang)}
+  t={reviews}
+  untranslated={reviewsLang(lang) !== lang}
+  whatsappHref={contacts.whatsappHref}
+  privacyHref={`${localePath(lang, '/privacy')}#review-consent`}
+  closeLabel={t.ui.close}
+  product={product && { id: product, rating: await getRating(product), allHref: `${localePath(lang)}#reviews` }}
+/>

@@ -213,6 +213,7 @@ is live on the domain.
 | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`              | Dev server at `localhost:4321`                                                                                                         |
 | `npm run build`            | `astro check`, build into `dist/`, then `scripts/check-build.mjs`                                                                      |
+| `npm run build:demo`       | Demo with sample reviews for the owners, closed to search, into `dist-demo/`                                                           |
 | `npm run preview`          | Serve the built site locally                                                                                                           |
 | `npm run check`            | Type checks only: `astro check` and `tsc --noEmit`                                                                                     |
 | `npm run lint`             | ESLint                                                                                                                                 |

@@ -2,13 +2,18 @@
 // - internal links, images or og:image pointing to missing files;
 // - Russian text left on /kz pages;
 // - gtag.js in page HTML (it may only load after consent);
-// - absolute URLs not on PUBLIC_SITE_URL.
+// - absolute URLs not on PUBLIC_SITE_URL;
+// - sample reviews (allowed only in dist-samples/ for Playwright and dist-demo/ for the owners);
+// - a demo (dist-demo/) open to search engines.
 // Warns about images over MAX_IMAGE_KB; prints the site URL and GA4 status.
 import { readdirSync, readFileSync, statSync, existsSync } from "fs";
 import path from "path";
 import { loadEnv } from "vite";
 
-const DIST = path.resolve("dist");
+// Another folder as an argument: node scripts/check-build.mjs dist-samples
+const DIST = path.resolve(process.argv[2] ?? "dist");
+const DEMO = path.basename(DIST) === "dist-demo";
+const SAMPLES_ALLOWED = DEMO || path.basename(DIST) === "dist-samples";
 
 // Same value as astro.config.mjs: env variables first, then .env.
 const SITE = new URL(loadEnv(process.env.NODE_ENV ?? "production", process.cwd(), "").PUBLIC_SITE_URL);
@@ -44,10 +49,16 @@ const resolveInternalPath = (linkPath) => {
   return candidates.find(existsSync) ?? null;
 };
 
-/** Visible text lines that contain Cyrillic, without scripts and styles. */
+// Blocks shown in Russian on purpose until the owners send the Kazakh text (reviewsLang() in src/i18n/index.ts).
+const AWAITING_TRANSLATION = /<(section|span)\s[^>]*data-awaiting-translation[\s\S]*?<\/\1>/g;
+let awaitingTranslation = 0;
+
+/** Visible text lines that contain Cyrillic, without scripts, styles and reviews (kept in the author's language). */
 const cyrillicTexts = (html) =>
   html
+    .replace(AWAITING_TRANSLATION, "")
     .replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, "")
+    .replace(/<(p|div|span)\s[^>]*data-verbatim[\s\S]*?<\/\1>/g, "")
     .replace(/<[^>]+>/g, "\n")
     .split("\n")
     .map((s) => s.trim())
@@ -99,10 +110,18 @@ for (const file of htmlFiles) {
     errors.push(`Google Analytics loaded before consent: <script src> in ${where}`);
   }
 
+  if (!SAMPLES_ALLOWED && html.includes("data-review-sample")) {
+    errors.push(`Sample reviews in a production build: ${where}. Unset PUBLIC_REVIEW_SAMPLES (.env or hosting)`);
+  }
+  if (DEMO && !/<meta[^>]+name="robots"[^>]+noindex/.test(html)) {
+    errors.push(`Demo page open to search engines: ${where}. Build it with npm run build:demo`);
+  }
+
   if (where.startsWith(`kz${path.sep}`)) {
     // dist/kz/catalog/ ↔ dist/catalog/
     const ruFile = path.join(DIST, path.relative(path.join(DIST, "kz"), file));
     if (!existsSync(ruFile)) continue;
+    if (html.search(AWAITING_TRANSLATION) !== -1) awaitingTranslation++;
     const ruTexts = new Set(cyrillicTexts(readFileSync(ruFile, "utf-8")));
     for (const text of new Set(cyrillicTexts(html))) {
       const foreign = (text.toLowerCase().match(/[а-яё]+/g) ?? []).filter((w) => !SHARED_WORDS.has(w));
@@ -128,8 +147,11 @@ for (const file of walk(DIST).filter((f) => /sitemap.*\.xml$/.test(f))) {
   }
 }
 const robots = path.join(DIST, "robots.txt");
-const robotsSitemap = existsSync(robots) ? readFileSync(robots, "utf-8").match(/^Sitemap: (.+)$/m)?.[1] : undefined;
-if (robotsSitemap !== `${SITE_PREFIX}sitemap-index.xml`) {
+const robotsText = existsSync(robots) ? readFileSync(robots, "utf-8") : "";
+const robotsSitemap = robotsText.match(/^Sitemap: (.+)$/m)?.[1];
+if (DEMO) {
+  if (!/^Disallow: \/$/m.test(robotsText)) errors.push('robots.txt of the demo: expected "Disallow: /"');
+} else if (robotsSitemap !== `${SITE_PREFIX}sitemap-index.xml`) {
   errors.push(`robots.txt: expected "Sitemap: ${SITE_PREFIX}sitemap-index.xml", got "${robotsSitemap}"`);
 }
 
@@ -140,6 +162,12 @@ console.log(
     : `GA4: ${[...gaIds].join(", ")}, loads only on ${SITE.hostname} after consent`,
 );
 if (gaIds.size > 1) errors.push(`More than one GA4 ID in the build: ${[...gaIds].join(", ")}`);
+
+if (awaitingTranslation > 0) {
+  console.warn(
+    `Warning: ${awaitingTranslation} /kz page(s) with a block in Russian, waiting for translation (kz.ts: reviews)`,
+  );
+}
 
 if (errors.length > 0) {
   console.error(errors.join("\n"));

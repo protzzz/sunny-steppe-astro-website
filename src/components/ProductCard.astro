@@ -1,7 +1,11 @@
 ---
 import { Picture } from 'astro:assets';
+import { Stars } from '@components/Stars';
 import type { Product } from '@data/products';
-import { localePath, type Dictionary, type Lang } from '@i18n/index';
+import { getRating } from '@data/reviews';
+import { getDict, localePath, reviewsLang, type Dictionary, type Lang } from '@i18n/index';
+import { cupsWord } from '@i18n/plural';
+import { formatAverage } from '@lib/reviews';
 
 interface Props {
   product: Product;
@@ -12,6 +16,10 @@ interface Props {
 }
 
 const { product: p, lang, ui, compact = false } = Astro.props;
+const t = getDict(lang).reviews;
+const untranslated = reviewsLang(lang) !== lang;
+// Catalog only; nothing without reviews.
+const rating = compact ? null : await getRating(p.id);
 ---
 
 <a
@@ -42,6 +50,19 @@ const { product: p, lang, ui, compact = false } = Astro.props;
         {p.badges.map((b) => (
           <span class="rounded-full bg-navy/6 px-2.5 py-[5px] text-[11px] font-semibold text-navy">{b}</span>
         ))}
+      </div>
+    )}
+    {rating && (
+      <div data-testid="card-rating" class="flex items-center gap-2 text-[14px] font-bold text-gold-ink">
+        <Stars
+          value={rating.average}
+          label={`${t.average}: ${t.outOf.replace('{n}', formatAverage(rating.average))}`}
+          className="size-[15px]"
+        />
+        {formatAverage(rating.average)} · {rating.count}
+        <span lang={untranslated ? 'ru' : undefined} data-awaiting-translation={untranslated || undefined}>
+          {cupsWord(rating.count, t.count)}
+        </span>
       </div>
     )}
     <div class="mt-3 flex items-center justify-between border-t border-navy/8 pt-3.5">

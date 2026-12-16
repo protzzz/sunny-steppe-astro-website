@@ -1,4 +1,6 @@
 dist/
+dist-samples/
+dist-demo/
 .astro/
 node_modules/
 graphify-out/

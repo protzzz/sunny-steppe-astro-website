@@ -3,6 +3,7 @@ import type { ImageMetadata } from 'astro';
 import { getImage } from 'astro:assets';
 import Default from '@layouts/Default.astro';
 import Kicker from '@components/Kicker.astro';
+import ReviewsSection from '@components/ReviewsSection.astro';
 import { ProductViewer, type ViewerImage } from '@components/ProductViewer';
 import { GumCalculator } from '@components/GumCalculator';
 import { contacts } from '@data/contacts';
@@ -164,6 +165,8 @@ const [front, back] = await Promise.all([viewerImage(p.img), viewerImage(p.back)
       </div>
     )}
   </section>
+
+  <ReviewsSection lang={lang} product={p.id} />
 
   <section class="bg-linear-180 from-linen to-cream">
     <div class="container flex flex-col items-center gap-4 py-[clamp(44px,5.5vw,72px)] text-center">

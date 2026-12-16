@@ -32,6 +32,11 @@
   --color-froth: #f0e4d2;
   --color-caramel: #d9a45e;
 
+  /* WhatsApp bubble in the review form. */
+  --color-mint: #dcf3cf;
+  /* Form errors, text and borders (4.5:1 on paper). */
+  --color-rose: #9b4258;
+
   --animate-float: ssFloat 7s ease-in-out infinite;
   --animate-rise: ssRise 0.7s ease both;
   --animate-glow: ssGlow 9s ease-in-out infinite;
@@ -97,7 +102,8 @@
     line-height: normal;
   }
   body {
-    @apply overflow-x-hidden bg-cream font-body text-ink;
+    /* clip, not hidden: hidden makes body a scroll box under an open dialog and the sticky header scrolls away. */
+    @apply overflow-x-clip bg-cream font-body text-ink;
     text-wrap: pretty;
   }
   a {
