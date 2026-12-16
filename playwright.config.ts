@@ -11,16 +11,29 @@ const baseURL = process.env.BASE_URL ?? `http://localhost:${port}`;
 export const E2E_GA_ID = "G-TEST000000";
 const prodCommand = `${process.env.E2E_PREBUILT ? "" : `PUBLIC_GA_ID=${E2E_GA_ID} npx astro build && `}npx astro preview --port ${port} --ignore-lock`;
 
+// Second build, filled with sample reviews (reviews-samples.spec.ts). In its own folder: dist/ never has samples.
+// Dev and BASE_URL use the same server for both.
+const samplesPort = 4330;
+const separateSamples = mode === "prod" && !process.env.BASE_URL;
+const samplesURL = separateSamples ? `http://localhost:${samplesPort}` : baseURL;
+const samplesCommand = [
+  `PUBLIC_REVIEW_SAMPLES=true PUBLIC_GA_ID=${E2E_GA_ID} npx astro build --outDir dist-samples`,
+  "node scripts/check-build.mjs dist-samples",
+  `npx astro preview --outDir dist-samples --port ${samplesPort} --ignore-lock`,
+].join(" && ");
+
 // Analytics declined by default so the banner doesn't cover pages (analytics.spec.ts resets it).
 const declined = {
   cookies: [],
-  origins: [
-    {
-      origin: new URL(baseURL).origin,
-      localStorage: [{ name: CONSENT_KEY, value: serializeConsent("denied", Date.now()) }],
-    },
-  ],
+  origins: [...new Set([baseURL, samplesURL])].map((url) => ({
+    origin: new URL(url).origin,
+    localStorage: [{ name: CONSENT_KEY, value: serializeConsent("denied", Date.now()) }],
+  })),
 };
+
+const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } };
+const mobile = { ...devices["Pixel 7"], viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true };
+const SAMPLES_SPEC = /reviews-samples\.spec\.ts/;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -36,25 +49,34 @@ export default defineConfig({
     storageState: declined,
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
-    {
-      name: "mobile",
-      use: {
-        ...devices["Pixel 7"],
-        viewport: { width: 360, height: 740 },
-        isMobile: true,
-        hasTouch: true,
-      },
-    },
+    { name: "desktop", testIgnore: SAMPLES_SPEC, use: desktop },
+    { name: "mobile", testIgnore: SAMPLES_SPEC, use: mobile },
+    { name: "samples-desktop", testMatch: SAMPLES_SPEC, use: { ...desktop, baseURL: samplesURL } },
+    { name: "samples-mobile", testMatch: SAMPLES_SPEC, use: { ...mobile, baseURL: samplesURL } },
   ],
   webServer: process.env.BASE_URL
     ? undefined
-    : {
-        command: mode === "dev" ? `npx astro dev --port ${port} --ignore-lock` : prodCommand,
-        url: `${baseURL}/`,
-        reuseExistingServer: false,
-        timeout: 180_000,
-        stdout: "ignore",
-        stderr: "pipe",
-      },
+    : [
+        {
+          command:
+            mode === "dev" ? `PUBLIC_REVIEW_SAMPLES=true npx astro dev --port ${port} --ignore-lock` : prodCommand,
+          url: `${baseURL}/`,
+          reuseExistingServer: false,
+          timeout: 180_000,
+          stdout: "ignore" as const,
+          stderr: "pipe" as const,
+        },
+        ...(separateSamples
+          ? [
+              {
+                command: samplesCommand,
+                url: `${samplesURL}/`,
+                reuseExistingServer: false,
+                timeout: 180_000,
+                stdout: "ignore" as const,
+                stderr: "pipe" as const,
+              },
+            ]
+          : []),
+      ],
 });
