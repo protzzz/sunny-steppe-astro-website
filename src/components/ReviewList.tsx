@@ -11,13 +11,15 @@ interface Props {
   heading: ReactNode;
   /** Product filter, between the heading and the cards. */
   filter?: ReactNode;
+  /** Cards link to their product: home page. */
+  linkProducts?: boolean;
 }
 
 const arrowClass =
   'flex size-12 items-center justify-center rounded-full border text-[20px] transition-colors cursor-pointer border-navy bg-navy text-paper aria-disabled:cursor-default aria-disabled:border-wheat aria-disabled:bg-paper aria-disabled:text-mist';
 
 /** Cards in a row: swipe on phones, arrows from `sm` up. Remount it (key) to start from the first card. */
-export const ReviewList = ({ reviews, products, t, heading, filter }: Props) => {
+export const ReviewList = ({ reviews, products, t, heading, filter, linkProducts = false }: Props) => {
   const track = useRef<HTMLDivElement>(null);
   // Server render: the desktop row of 3; measured after hydration.
   const [view, setView] = useState({ first: 0, size: Math.min(3, reviews.length) });
@@ -110,7 +112,13 @@ export const ReviewList = ({ reviews, products, t, heading, filter }: Props) => 
               key={r.id}
               className="w-[min(300px,84vw)] flex-none snap-start sm:w-[calc((100%-24px)/2)] lg:w-[calc((100%-48px)/3)]"
             >
-              <ReviewCard review={r} product={products.find((p) => p.id === r.product)!} index={i} t={t} />
+              <ReviewCard
+                review={r}
+                product={products.find((p) => p.id === r.product)!}
+                index={i}
+                t={t}
+                linkProduct={linkProducts}
+              />
             </li>
           ))}
         </ul>

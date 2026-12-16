@@ -103,6 +103,7 @@ export const Reviews = ({ reviews, products, t, untranslated, product, ...form }
         {!product && reviews.length > 0 && (
           <ReviewList
             key={filter}
+            linkProducts
             reviews={shown}
             products={products}
             t={t}

@@ -55,6 +55,16 @@ for (const lang of langs) {
       }
     });
 
+    test("the product in a review leads to its page; on that page it is not a link", async ({ page }) => {
+      await page.goto(localePath(lang));
+      const links = page.getByTestId("reviews").locator("[data-review]").getByRole("link", { name: t.purchase });
+      test.skip((await links.count()) === 0, "no reviews now");
+      await links.first().click();
+      await expect(page).toHaveURL(new RegExp(`${localePath(lang, "/product/")}[a-z]+/$`));
+      await expect(page.getByTestId("reviews").locator("[data-review]").first()).toBeVisible();
+      await expect(links).toHaveCount(0);
+    });
+
     test("reviews from Kaspi link to their source", async ({ page }) => {
       await page.goto(localePath(lang));
       const links = page

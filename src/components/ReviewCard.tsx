@@ -10,14 +10,26 @@ interface Props {
   /** Position in the list, for the avatar colour. */
   index: number;
   t: Dictionary['reviews'];
+  /** Link to the product; off on its own page. */
+  linkProduct: boolean;
 }
 
+const purchaseClass = 'flex items-center gap-2.5 rounded-[12px] bg-linen px-3 py-1.5';
 const avatarClasses = ['bg-navy text-cream', 'bg-gold-ink text-paper', 'bg-coffee text-froth'];
 
-export const ReviewCard = ({ review: r, product, index, t }: Props) => {
+export const ReviewCard = ({ review: r, product, index, t, linkProduct }: Props) => {
   const [open, setOpen] = useState(false);
   const textId = useId();
   const long = r.text.length > FOLD_AFTER;
+
+  const purchase = (
+    <>
+      <img src={product.img} alt="" loading="lazy" className="h-[34px] w-[34px] flex-none object-contain" />
+      <span className="text-[13px] text-earth">
+        {t.purchase} <strong className="text-navy">{product.name}</strong>
+      </span>
+    </>
+  );
 
   return (
     <article
@@ -89,12 +101,16 @@ export const ReviewCard = ({ review: r, product, index, t }: Props) => {
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 rounded-[12px] bg-linen px-3 py-1.5">
-        <img src={product.img} alt="" loading="lazy" className="h-[34px] w-[34px] flex-none object-contain" />
-        <span className="text-[13px] text-earth">
-          {t.purchase} <strong className="text-navy">{product.name}</strong>
-        </span>
-      </div>
+      {linkProduct ? (
+        <a href={product.href} className={`min-h-11 transition-colors hover:bg-wheat ${purchaseClass}`}>
+          {purchase}
+          <span aria-hidden="true" className="ml-auto text-[14px] font-bold text-gold-ink">
+            →
+          </span>
+        </a>
+      ) : (
+        <div className={purchaseClass}>{purchase}</div>
+      )}
     </article>
   );
 };

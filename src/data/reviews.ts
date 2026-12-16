@@ -2,7 +2,7 @@ import { getCollection } from "astro:content";
 import { getImage } from "astro:assets";
 import { PUBLIC_REVIEW_SAMPLES } from "astro:env/client";
 import { getProducts, products, type Product } from "@data/products";
-import { getDict, reviewsLang } from "@i18n/index";
+import { getDict, localePath, reviewsLang } from "@i18n/index";
 import type { Lang } from "@i18n/types";
 import {
   MAX_PRODUCT_REVIEWS,
@@ -30,6 +30,8 @@ export interface ReviewProduct {
   name: string;
   /** "Lollipop с DHA" */
   shortName: string;
+  /** Product page. */
+  href: string;
   img: string;
 }
 
@@ -78,6 +80,7 @@ export const getReviewProducts = (lang: Lang): Promise<ReviewProduct[]> => {
       id,
       name,
       shortName: labels[id],
+      href: localePath(lang, `/product/${id}`),
       // 2x of 34 px; the image is the same in both languages.
       img: (await getImage({ src: products.find((p) => p.id === id)!.img, width: 68, format: "webp" })).src,
     })),
