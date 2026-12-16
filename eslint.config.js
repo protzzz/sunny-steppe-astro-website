@@ -4,7 +4,7 @@ import tsParser from "@typescript-eslint/parser";
 
 export default [
   {
-    ignores: ["dist/**", ".astro/**", "test-results/**", "playwright-report/**"],
+    ignores: ["dist/**", "dist-samples/**", "dist-demo/**", ".astro/**", "test-results/**", "playwright-report/**"],
   },
   ...eslintPluginAstro.configs.recommended,
   {
