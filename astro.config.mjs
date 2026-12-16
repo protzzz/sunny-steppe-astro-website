@@ -34,6 +34,8 @@ export default defineConfig({
       PUBLIC_GA_ID: envField.string({ context: "client", access: "public", optional: true }),
       // true for a test copy: noindex everywhere, "Disallow: /" in robots.txt. Never in production.
       PUBLIC_NOINDEX: envField.boolean({ context: "client", access: "public", default: false }),
+      // true: sample reviews instead of real ones. Set only by `npm run build:demo` and playwright.config.ts.
+      PUBLIC_REVIEW_SAMPLES: envField.boolean({ context: "client", access: "public", default: false }),
     },
   },
   i18n: {
