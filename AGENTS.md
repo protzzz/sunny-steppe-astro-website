@@ -16,6 +16,8 @@ Stack: Astro 7 (static build), React 19 (only for interactive islands), Tailwind
 | -------------------------- | ----------------------------------------------------------------------------- |
 | `astro dev --background`   | Dev server in the background. Manage it with `astro dev stop / status / logs` |
 | `npm run build`            | `astro check` → `astro build` → `scripts/check-build.mjs`                     |
+| `npm run build:demo`       | Demo for the owners with sample reviews, closed to search, in `dist-demo/`    |
+| `npm run preview:demo`     | Serve the built demo locally                                                  |
 | `npm run check`            | Type checks only: `astro check` and `tsc --noEmit`                            |
 | `npm run lint`             | ESLint (`eslint-plugin-astro`)                                                |
 | `npm run format`           | Prettier (with the Astro plugin and Tailwind class sorting)                   |
@@ -42,6 +44,7 @@ On a fresh clone `tsc` needs Astro's generated types first: run `npx astro sync`
 - Russian text is left on a `/kz` page. This is how a key missing from `kz.ts` shows up: without a translation,
   the Russian text is used;
 - `gtag.js` is loaded directly in the page HTML;
+- a sample review got into `dist/`;
 - an absolute URL (canonical, hreflang, Open Graph, sitemap, `robots.txt`, JSON-LD) is not on `PUBLIC_SITE_URL`.
 
 If the check flags a word that is actually Kazakh (a term or a name), do not disable the check. Add the word
@@ -64,6 +67,9 @@ src/
     products.ts           products: Russian copy + Kazakh overrides, images, colours
     documents.ts          EAEU declarations (PDFs in public/docs/)
     navigation.ts         menu items
+    reviews.ts            picks the reviews for a page (server only)
+  content.config.ts       reviews collection (schema: lib/review-schema.ts)
+  content/reviews/        one .yaml per review: real/ is the site, samples/ are placeholders (demo, tests)
   i18n/
     ru.ts                 main dictionary; its shape defines the Dictionary type
     kz.ts                 partial dictionary (PartialDictionary), merged over ru
@@ -72,6 +78,8 @@ src/
     plural.ts             Russian plural forms
   lib/
     analytics.ts          GA4 logic without DOM: link events, consent storage, domain check
+    reviews.ts            reviews logic without DOM: sorting, average, form check, WhatsApp message
+    review-schema.ts      zod schema of a review file
     structured-data.ts    schema.org Organization + WebSite
   assets/                 logo and pack shots, optimised by Astro (AVIF/WebP)
   styles/global.css       Tailwind @theme: colours, breakpoints, animations, utilities
@@ -177,6 +185,62 @@ When in doubt, ask instead of writing something.
 2. Put `<id>-front.webp` / `<id>-back.webp` into `src/assets/products/`. The share image is generated automatically.
 3. If there is a declaration, put the PDF into `public/docs/` and add an entry to `data/documents.ts`.
    The product page, the cards and the Documents page pick it up automatically.
+
+**New review**
+
+1. Create `src/content/reviews/real/<yyyy-mm>-<name>.yaml` (the city is optional, the rest is required):
+
+   ```yaml
+   name: Имя
+   city: Алматы
+   source: whatsapp # or instagram
+   date: 2026-12-16
+   product: lollipop # xylitol, lollipop, gum
+   rating: 5 # 1 to 5
+   lang: ru # language of the text: ru or kz; shown as written, never translated
+   consent: true # the author agreed to publication; without it the build fails
+   text: >-
+     Up to 500 characters.
+   ```
+
+   From Kaspi: `source: kaspi`, `url:` of the product page instead of `consent`, the text copied word for word. The card
+   links to the page. Do not copy the order number.
+
+2. Keep the WhatsApp conversation while the review is on the site: the message holds the exact wording the author
+   agreed to (`reviews.consent`). If the author withdraws it, delete the file and redeploy within 15 working days.
+   Real reviews only. If one claims a health effect, ask the owners before publishing.
+3. One message can review several products: make a file for each, with its own rating and text.
+4. The home page shows the 10 newest, a product page up to 3, averages count all of them. Photos and brand
+   replies are not supported on purpose (the schema is strict).
+
+`samples/` are shown in `astro dev` while there are no real reviews, in Playwright's separate build
+(`dist-samples/`) and in the demo (`dist-demo/`). Never set `PUBLIC_REVIEW_SAMPLES` in `.env` or on the hosting.
+
+**Demo reviews ↔ real reviews** ("switch to the real reviews"): the switch is which folder is uploaded, the code stays
+the same. Both have the same pages, so one upload replaces the other.
+
+- Demo for the owners: `npm run build:demo`, upload `dist-demo/`. Sample badges, `noindex`, no analytics. Use a test
+  subdomain, not the live domain: samples are invented and `noindex` would hide the real site from search.
+- Real: add a file to `real/` for each review the owners chose (see above), `npm run build`, upload `dist/`. Samples never get
+  there; with no real reviews the site shows the invitation. Do not turn samples into real reviews or delete them:
+  the tests use them.
+
+**The owners sent the Kazakh text of the reviews section:** add `reviews` (same shape as in `ru.ts`) to `kz.ts`.
+Until then `/kz` shows it in Russian, marked `lang="ru"`, and `check-build.mjs` prints a warning. The exception
+in the check turns itself off with the translation.
+
+**Reviews: what to check when something breaks**
+
+| Symptom                                       | Cause and fix                                                                     | Test                      |
+| --------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------- |
+| Build: `reviews → <file> data does not match` | Wrong field in that `.yaml`; the line below names it                              | `unit/reviews.test.ts`    |
+| Build: `Sample reviews in a production build` | `PUBLIC_REVIEW_SAMPLES` is set in `.env` or on the hosting: remove it             | `check-build.mjs`         |
+| Review added, not on the site                 | Not rebuilt, `sample: true`, or older than the 10 newest                          | `reviews-samples.spec.ts` |
+| WhatsApp opens with a wrong number            | `whatsappHref` in `data/contacts.ts`                                              | `reviews.spec.ts`         |
+| WhatsApp text is cut or wrong                 | `buildMessage()` / `whatsappUrl()` in `lib/reviews.ts`, `reviews.message` in i18n | `unit/reviews.test.ts`    |
+| "WhatsApp не открылся"                        | The visitor's browser blocked the tab: the button in the dialog tries again       | `reviews.spec.ts`         |
+| Buttons, filter or arrows do nothing          | The island did not hydrate: see the browser console, then Pitfalls below          | `reviews-samples.spec.ts` |
+| Name or review text in Google Analytics       | The message got into an `<a href>`: keep `window.open` in `ReviewForm.tsx`        | `reviews.spec.ts`         |
 
 **Contacts or delivery changed:** edit only `src/data/contacts.ts`.
 
