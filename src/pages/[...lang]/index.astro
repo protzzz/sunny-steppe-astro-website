@@ -8,6 +8,7 @@ import xylitolFront from '@assets/products/xylitol-front.webp';
 import Kicker from '@components/Kicker.astro';
 import ProductCard from '@components/ProductCard.astro';
 import OrderCards from '@components/OrderCards.astro';
+import ReviewsSection from '@components/ReviewsSection.astro';
 import { SugarCalculator } from '@components/SugarCalculator';
 import { contacts } from '@data/contacts';
 import { getProducts } from '@data/products';
@@ -194,6 +195,8 @@ const h2 = 'mt-3 font-heading text-[clamp(28px,3.6vw,44px)] leading-[1.12] font-
       </div>
     </div>
   </section>
+
+  <ReviewsSection lang={lang} />
 
   <section class="container py-[clamp(56px,7vw,88px)]">
     <OrderCards cards={t.order.cards} />

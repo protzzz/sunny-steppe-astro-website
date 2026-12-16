@@ -3,12 +3,19 @@
 import Default from '@layouts/Default.astro';
 import Kicker from '@components/Kicker.astro';
 import { contacts } from '@data/contacts';
-import { getDict, langPaths, langFromParam } from '@i18n/index';
+import { getDict, langPaths, langFromParam, reviewsLang } from '@i18n/index';
 
 export const getStaticPaths = langPaths;
 
 const lang = langFromParam(Astro.params.lang);
 const t = getDict(lang);
+// Review consent goes before the last section ("Changes"). In Russian on /kz until kz.ts has `reviews`.
+const untranslated = reviewsLang(lang) !== lang;
+const sections = [
+  ...t.privacy.sections.slice(0, -1).map((s) => ({ ...s, reviews: false })),
+  { ...t.reviews.policy, reviews: true },
+  ...t.privacy.sections.slice(-1).map((s) => ({ ...s, reviews: false })),
+];
 ---
 
 <Default lang={lang} title={t.meta.privacy}>
@@ -20,8 +27,13 @@ const t = getDict(lang);
     <p class="mt-3 text-[13px] text-subtle">{t.privacy.updated}</p>
     <p class="mt-5 text-[16px] leading-[1.65] text-lead">{t.privacy.intro}</p>
 
-    {t.privacy.sections.map((section) => (
-      <section class="mt-9">
+    {sections.map((section) => (
+      <section
+        id={section.reviews ? 'review-consent' : undefined}
+        lang={section.reviews && untranslated ? 'ru' : undefined}
+        data-awaiting-translation={(section.reviews && untranslated) || undefined}
+        class="mt-9 scroll-mt-24"
+      >
         <h2 class="font-heading text-[clamp(21px,2.4vw,26px)] leading-[1.2] font-semibold text-navy">{section.t}</h2>
         {section.p.map((text) => {
           const [before, after] = text.split('{email}');
